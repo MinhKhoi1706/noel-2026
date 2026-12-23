@@ -302,9 +302,12 @@ function initApp() {
     btnMusic.setAttribute("aria-label", playing ? "Tắt nhạc Giáng sinh" : "Bật nhạc Giáng sinh");
   }
 
-  // Thử phát ngay khi trang chạy. Nếu trình duyệt chặn autoplay,
-  // phát ở tương tác đầu tiên của người dùng thay vì yêu cầu bấm nút.
-  void musicBox.start().then(syncMusicButton);
+  // Thử phát ngay khi trang chạy. Nếu trình duyệt điện thoại chặn autoplay,
+  // tự động phát ngay ở cú chạm/nhấn đầu tiên (kể cả touchend/click trên iOS Safari).
+  void musicBox.start().then((playing) => {
+    syncMusicButton(playing);
+    if (playing) removeUnlockListeners();
+  });
 
   const unlockMusic = (event) => {
     if (event?.target instanceof Element && event.target.closest("#btn-music")) {
@@ -324,12 +327,16 @@ function initApp() {
   };
 
   function removeUnlockListeners() {
-    document.removeEventListener("pointerdown", unlockMusic);
-    document.removeEventListener("keydown", unlockMusic);
+    document.removeEventListener("pointerdown", unlockMusic, true);
+    document.removeEventListener("touchend", unlockMusic, true);
+    document.removeEventListener("click", unlockMusic, true);
+    document.removeEventListener("keydown", unlockMusic, true);
   }
 
-  document.addEventListener("pointerdown", unlockMusic);
-  document.addEventListener("keydown", unlockMusic);
+  document.addEventListener("pointerdown", unlockMusic, true);
+  document.addEventListener("touchend", unlockMusic, true);
+  document.addEventListener("click", unlockMusic, true);
+  document.addEventListener("keydown", unlockMusic, true);
 
   // Memory Modal elements
   const memoryModal = document.getElementById("memory-modal");
@@ -623,16 +630,42 @@ function initApp() {
   btnNext.addEventListener("click", () => renderMemory(activeMemoryIndex + 1));
   memoryClose.addEventListener("click", closeMemoryModal);
 
-  // Vuốt trái/phải ngay trong modal ảnh trên điện thoại
-  let modalSwipeX = 0;
+  // Vuốt ngang trái/phải có chủ đích trong modal ảnh trên điện thoại.
+  // Không kích hoạt khi người dùng đang cuộn dọc đọc lời chúc.
+  let modalSwipeStartX = 0;
+  let modalSwipeStartY = 0;
+  let modalSwipeCancelled = true;
+  const memoryCardEl = memoryModal.querySelector(".memory-card");
+
   memoryModal.addEventListener("touchstart", (ev) => {
-    modalSwipeX = ev.changedTouches[0].clientX;
+    if (ev.touches.length !== 1 || ev.target.closest("button")) {
+      modalSwipeCancelled = true;
+      return;
+    }
+    modalSwipeStartX = ev.touches[0].clientX;
+    modalSwipeStartY = ev.touches[0].clientY;
+    modalSwipeCancelled = false;
   }, { passive: true });
+
+  memoryModal.addEventListener("touchmove", (ev) => {
+    if (modalSwipeCancelled || ev.touches.length !== 1) return;
+    const dx = Math.abs(ev.touches[0].clientX - modalSwipeStartX);
+    const dy = Math.abs(ev.touches[0].clientY - modalSwipeStartY);
+    if (dy > 12 && dy >= dx) {
+      modalSwipeCancelled = true;
+    }
+  }, { passive: true });
+
   memoryModal.addEventListener("touchend", (ev) => {
-    const dx = ev.changedTouches[0].clientX - modalSwipeX;
-    if (Math.abs(dx) > 55) {
+    if (modalSwipeCancelled || !ev.changedTouches.length) return;
+    const dx = ev.changedTouches[0].clientX - modalSwipeStartX;
+    const dy = ev.changedTouches[0].clientY - modalSwipeStartY;
+    modalSwipeCancelled = true;
+
+    if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) {
       if (dx < 0) renderMemory(activeMemoryIndex + 1);
       else renderMemory(activeMemoryIndex - 1);
+      if (memoryCardEl) memoryCardEl.scrollTop = 0;
     }
   }, { passive: true });
 
