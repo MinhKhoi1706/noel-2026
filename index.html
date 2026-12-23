@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#060d1f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Giáng Sinh Của Hai Đứa ✨</title>
+
+  <!-- Font chữ tiếng Việt thanh lịch & ấm áp (có fallback hệ thống khi offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Nền trời đêm: sao lấp lánh & tuyết rơi bằng Canvas -->
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-aurora" aria-hidden="true"></div>
+
+  <!-- Toàn bộ khung ứng dụng 100dvh, không cuộn thừa -->
+  <div class="app-shell">
+    <!-- Header tối giản -->
+    <header class="top-bar">
+      <div class="title-group">
+        <h1 class="site-title">Giáng Sinh Của Hai Đứa</h1>
+        <p class="site-subtitle">Từ 22/02/2026 &bull; Giáng sinh đầu tiên của hai đứa</p>
+      </div>
+
+      <div class="control-group" role="group" aria-label="Điều khiển">
+        <button
+          id="btn-music"
+          class="icon-btn"
+          type="button"
+          aria-pressed="false"
+          aria-label="Bật nhạc Giáng sinh"
+          title="Bật/Tắt nhạc nền"
+        >
+          <!-- Icon nốt nhạc / tắt nhạc -->
+          <svg class="icon-svg icon-music-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+            <line x1="3" y1="3" x2="21" y2="21" />
+          </svg>
+          <svg class="icon-svg icon-music-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          <span class="btn-label">Nhạc</span>
+        </button>
+
+        <button
+          id="btn-orbit"
+          class="icon-btn is-active"
+          type="button"
+          aria-pressed="false"
+          aria-label="Tạm dừng vòng xoay"
+          title="Tạm dừng/Tiếp tục vòng xoay"
+        >
+          <svg class="icon-svg icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1" />
+            <rect x="14" y="5" width="4" height="14" rx="1" />
+          </svg>
+          <svg class="icon-svg icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+          <span class="btn-label">Xoay</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sân khấu chính: cây thông ở giữa + vòng ảnh Polaroid 3D -->
+    <main class="stage" id="stage" aria-label="Cây thông Noel và vòng ảnh kỷ niệm">
+      <!-- Lớp hào quang ấm dưới và sau cây thông -->
+      <div class="tree-halo" aria-hidden="true"></div>
+      <div class="snow-ground" aria-hidden="true"></div>
+
+      <!-- Vòng chứa 8 thẻ Polaroid (z-index của từng thẻ được JS cập nhật theo sin/cos) -->
+      <div class="orbit-layer" id="orbit-layer"></div>
+
+      <!-- Cây thông Noel SVG ở trung tâm -->
+      <div class="tree-wrapper" id="tree-wrapper">
+        <svg
+          class="christmas-tree"
+          viewBox="0 0 320 430"
+          role="img"
+          aria-label="Cây thông Noel có đèn nhấp nháy và ngôi sao vàng trên đỉnh"
+        >
+          <defs>
+            <!-- Gradient tán thông -->
+            <linearGradient id="pine-dark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#195c48" />
+              <stop offset="100%" stop-color="#0b3127" />
+            </linearGradient>
+            <linearGradient id="pine-mid" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#22755b" />
+              <stop offset="55%" stop-color="#134a3a" />
+              <stop offset="100%" stop-color="#0a2d23" />
+            </linearGradient>
+            <linearGradient id="pine-top" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2c8f6e" />
+              <stop offset="100%" stop-color="#145240" />
+            </linearGradient>
+            <!-- Thân cây -->
+            <linearGradient id="trunk-grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#4e2e1d" />
+              <stop offset="45%" stop-color="#72452b" />
+              <stop offset="100%" stop-color="#3c2214" />
+            </linearGradient>
+            <!-- Hào quang ấm cho ngôi sao -->
+            <radialGradient id="star-aura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff4b8" stop-opacity="0.95" />
+              <stop offset="38%" stop-color="#ffd166" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#ffaa00" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="star-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff8d6" />
+              <stop offset="48%" stop-color="#ffd66b" />
+              <stop offset="100%" stop-color="#d98a1c" />
+            </linearGradient>
+            <!-- Quả châu bóng -->
+            <radialGradient id="orb-red" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#ff8e96" />
+              <stop offset="45%" stop-color="#d43548" />
+              <stop offset="100%" stop-color="#70101e" />
+            </radialGradient>
+            <radialGradient id="orb-gold" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fff4c4" />
+              <stop offset="50%" stop-color="#f0b643" />
+              <stop offset="100%" stop-color="#8c540c" />
+            </radialGradient>
+            <radialGradient id="orb-rose" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#ffe2ea" />
+              <stop offset="50%" stop-color="#e38aa4" />
+              <stop offset="100%" stop-color="#8a3d56" />
+            </radialGradient>
+            <radialGradient id="orb-pearl" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="55%" stop-color="#e6eef7" />
+              <stop offset="100%" stop-color="#8ea0b8" />
+            </radialGradient>
+            <!-- Filter phát sáng nhẹ -->
+            <filter id="soft-glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Bóng tuyết dưới gốc cây -->
+          <ellipse cx="160" cy="396" rx="94" ry="18" fill="rgba(220, 238, 255, 0.16)" />
+          <ellipse cx="160" cy="394" rx="58" ry="10" fill="rgba(255, 224, 158, 0.12)" />
+
+          <!-- Thân cây -->
+          <path d="M144 338 H176 L181 392 H139 Z" fill="url(#trunk-grad)" />
+
+          <!-- Tầng 4 (đáy) -->
+          <path
+            d="M160 222 C122 276 74 322 36 350 C76 358 104 352 126 346 C142 360 178 360 194 346 C216 352 244 358 284 350 C246 322 198 276 160 222 Z"
+            fill="url(#pine-dark)"
+          />
+          <path
+            d="M36 350 C62 344 82 340 94 345 C74 351 56 353 36 350 Z M284 350 C258 344 238 340 226 345 C246 351 264 353 284 350 Z"
+            fill="rgba(235, 246, 255, 0.42)"
+          />
+
+          <!-- Tầng 3 -->
+          <path
+            d="M160 158 C126 212 88 256 54 282 C92 290 116 284 134 278 C148 292 172 292 186 278 C204 284 228 290 266 282 C232 256 194 212 160 158 Z"
+            fill="url(#pine-mid)"
+          />
+          <path
+            d="M54 282 C78 277 95 274 106 279 C88 284 72 285 54 282 Z M266 282 C242 277 225 274 214 279 C232 284 248 285 266 282 Z"
+            fill="rgba(235, 246, 255, 0.46)"
+          />
+
+          <!-- Tầng 2 -->
+          <path
+            d="M160 102 C132 148 100 186 76 212 C108 220 128 214 142 208 C152 220 168 220 178 208 C192 214 212 220 244 212 C220 186 188 148 160 102 Z"
+            fill="url(#pine-mid)"
+          />
+          <path
+            d="M76 212 C96 207 110 205 119 209 C104 214 91 215 76 212 Z M244 212 C224 207 210 205 201 209 C216 214 229 215 244 212 Z"
+            fill="rgba(235, 246, 255, 0.5)"
+          />
+
+          <!-- Tầng 1 (ngọn) -->
+          <path
+            d="M160 52 C140 94 118 128 98 150 C122 158 140 152 150 148 C156 156 164 156 170 148 C180 152 198 158 222 150 C202 128 180 94 160 52 Z"
+            fill="url(#pine-top)"
+          />
+
+          <!-- Dây kim tuyến / dây đèn LED uốn lượn -->
+          <g fill="none" stroke="rgba(255, 224, 152, 0.55)" stroke-width="1.6" stroke-linecap="round">
+            <path d="M122 134 Q160 156 196 128" />
+            <path d="M98 194 Q158 222 218 186" />
+            <path d="M74 260 Q162 294 242 252" />
+            <path d="M56 328 Q160 364 264 322" />
+          </g>
+
+          <!-- Đèn LED nhấp nháy ấm áp -->
+          <g class="fairy-lights" filter="url(#soft-glow)">
+            <circle class="led led-a" cx="136" cy="141" r="3.4" fill="#ffe7a3" />
+            <circle class="led led-b" cx="162" cy="146" r="3.2" fill="#ffd27d" />
+            <circle class="led led-c" cx="186" cy="136" r="3.4" fill="#ffb8c6" />
+
+            <circle class="led led-b" cx="114" cy="199" r="3.6" fill="#ffd27d" />
+            <circle class="led led-c" cx="142" cy="206" r="3.5" fill="#fff2c2" />
+            <circle class="led led-a" cx="174" cy="205" r="3.7" fill="#ff9fb0" />
+            <circle class="led led-d" cx="204" cy="194" r="3.5" fill="#ffe7a3" />
+
+            <circle class="led led-c" cx="92" cy="268" r="3.8" fill="#fff2c2" />
+            <circle class="led led-a" cx="126" cy="276" r="3.8" fill="#ffd27d" />
+            <circle class="led led-d" cx="162" cy="280" r="4" fill="#ff9fb0" />
+            <circle class="led led-b" cx="198" cy="274" r="3.8" fill="#ffe7a3" />
+            <circle class="led led-a" cx="228" cy="262" r="3.6" fill="#fff2c2" />
+
+            <circle class="led led-d" cx="78" cy="336" r="4" fill="#ffd27d" />
+            <circle class="led led-b" cx="114" cy="346" r="3.9" fill="#ff9fb0" />
+            <circle class="led led-a" cx="152" cy="350" r="4.1" fill="#fff2c2" />
+            <circle class="led led-c" cx="192" cy="348" r="3.9" fill="#ffe7a3" />
+            <circle class="led led-b" cx="228" cy="339" r="3.8" fill="#ffd27d" />
+            <circle class="led led-d" cx="250" cy="329" r="3.5" fill="#fff2c2" />
+          </g>
+
+          <!-- Quả châu trang trí -->
+          <g class="ornaments">
+            <circle cx="152" cy="116" r="7.5" fill="url(#orb-red)" />
+            <circle cx="180" cy="162" r="7" fill="url(#orb-gold)" />
+            <circle cx="124" cy="178" r="8" fill="url(#orb-pearl)" />
+            <circle cx="196" cy="224" r="8.5" fill="url(#orb-red)" />
+            <circle cx="150" cy="240" r="8.2" fill="url(#orb-rose)" />
+            <circle cx="102" cy="248" r="7.5" fill="url(#orb-gold)" />
+            <circle cx="222" cy="296" r="8.8" fill="url(#orb-pearl)" />
+            <circle cx="174" cy="312" r="9" fill="url(#orb-red)" />
+            <circle cx="118" cy="308" r="8.6" fill="url(#orb-gold)" />
+            <circle cx="84" cy="314" r="7.6" fill="url(#orb-rose)" />
+            <circle cx="242" cy="332" r="7.8" fill="url(#orb-gold)" />
+          </g>
+
+          <!-- Hộp quà nhỏ dưới gốc cây -->
+          <g class="gifts">
+            <!-- Quà trái -->
+            <rect x="104" y="366" width="32" height="28" rx="3" fill="#c73649" />
+            <rect x="117" y="366" width="6" height="28" fill="#f6c86e" />
+            <rect x="102" y="362" width="36" height="7" rx="2" fill="#de4a5d" />
+            <!-- Quà phải -->
+            <rect x="180" y="360" width="38" height="34" rx="3" fill="#f0c76e" />
+            <rect x="196" y="360" width="6" height="34" fill="#c73649" />
+            <rect x="177" y="355" width="44" height="8" rx="2" fill="#ffdb8a" />
+            <!-- Quà nhỏ trước -->
+            <rect x="148" y="376" width="24" height="20" rx="2.5" fill="#e695ac" />
+            <rect x="158" y="376" width="4" height="20" fill="#fff4df" />
+          </g>
+
+          <!-- Hào quang ngôi sao -->
+          <circle class="star-halo-circle" cx="160" cy="46" r="46" fill="url(#star-aura)" />
+          <!-- Ngôi sao vàng trên đỉnh cây -->
+          <g transform="translate(160, 46)">
+            <g class="star-shape">
+              <polygon
+                points="0,-24 6.6,-8.6 23,-7.4 10.4,3.4 14.2,19.6 0,10.6 -14.2,19.6 -10.4,3.4 -23,-7.4 -6.6,-8.6"
+                fill="url(#star-gold)"
+                stroke="#fff8d6"
+                stroke-width="1.2"
+                stroke-linejoin="round"
+              />
+              <circle cx="0" cy="-1" r="4" fill="#fffdf0" opacity="0.85" />
+            </g>
+          </g>
+        </svg>
+
+        <!-- Nút tàng hình bao quanh ngôi sao vàng để bấm dễ dàng trên điện thoại -->
+        <button
+          id="star-button"
+          class="star-hotspot"
+          type="button"
+          aria-label="Mở lá thư Giáng sinh đặc biệt trong ngôi sao"
+        >
+          <span class="star-hint">Chạm ngôi sao</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Gợi ý thao tác tối giản ở đáy màn hình -->
+    <footer class="bottom-hint">
+      <span>Vuốt ngang để xoay &bull; Chạm ảnh để đọc lời chúc &bull; Chạm ngôi sao để mở thư</span>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: PHÓNG TO ẢNH POLAROID & LỜI CHÚC -->
+  <div
+    id="memory-modal"
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="memory-title"
+    hidden
+  >
+    <div class="modal-backdrop" data-close="memory"></div>
+    <article class="memory-card">
+      <button
+        id="memory-close"
+        class="modal-close-btn"
+        type="button"
+        aria-label="Đóng thẻ ảnh"
+      >
+        &times;
+      </button>
+
+      <div class="memory-media">
+        <img id="memory-img" src="" alt="" />
+        <span id="memory-date" class="memory-date-badge"></span>
+        <!-- Lớp chứa tim bay lên khi bấm Thả tim -->
+        <div id="hearts-layer" class="hearts-layer" aria-hidden="true"></div>
+      </div>
+
+      <div class="memory-body">
+        <div class="memory-heading-row">
+          <div>
+            <p id="memory-counter" class="memory-counter">Kỷ niệm 1 / 8</p>
+            <h2 id="memory-title" class="memory-title"></h2>
+          </div>
+          <button
+            id="btn-heart"
+            class="heart-btn"
+            type="button"
+            aria-label="Thả tim kỷ niệm"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 20.6s-7.4-4.5-9.5-8.9C.7 8 2.8 4.4 6.7 4.4c2.1 0 3.7 1.1 5.3 2.9 1.6-1.8 3.2-2.9 5.3-2.9 3.9 0 6 3.6 4.2 7.3-2.1 4.4-9.5 8.9-9.5 8.9z"
+              />
+            </svg>
+            <span id="heart-count" class="heart-count">0</span>
+          </button>
+        </div>
+
+        <p id="memory-message" class="memory-message"></p>
+        <div class="memory-wish-box">
+          <span class="wish-label">Lời chúc gửi em bé</span>
+          <p id="memory-wish" class="memory-wish"></p>
+        </div>
+
+        <div class="memory-nav">
+          <button id="btn-prev" class="nav-pill-btn" type="button" aria-label="Ảnh trước">
+            &#8592; Ảnh trước
+          </button>
+          <button id="btn-next" class="nav-pill-btn" type="button" aria-label="Ảnh sau">
+            Ảnh sau &#8594;
+          </button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- MODAL 2: LÁ THƯ GIÁNG SINH ĐẶC BIỆT (NGÔI SAO VÀNG) -->
+  <div
+    id="letter-modal"
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="letter-title"
+    hidden
+  >
+    <div class="modal-backdrop" data-close="letter"></div>
+    <article class="letter-envelope">
+      <button
+        id="letter-close"
+        class="modal-close-btn letter-close-btn"
+        type="button"
+        aria-label="Đóng lá thư"
+      >
+        &times;
+      </button>
+
+      <!-- Nắp phong bì nhỏ tạo hiệu ứng mở thư -->
+      <div class="envelope-flap" aria-hidden="true">
+        <span class="wax-seal">&#10084;</span>
+      </div>
+
+      <div class="letter-paper">
+        <p id="letter-badge" class="letter-badge"></p>
+        <h2 id="letter-title" class="letter-title"></h2>
+        <p id="letter-date" class="letter-date"></p>
+        <div class="letter-divider" aria-hidden="true">✦</div>
+        <figure class="letter-photo-frame" id="letter-photo-frame">
+          <img id="letter-photo" src="images/star-photo.jpg" alt="Kỷ niệm của Bi và em bé" />
+        </figure>
+        <p id="letter-salutation" class="letter-salutation"></p>
+        <div id="letter-content" class="letter-content"></div>
+        <div class="letter-signoff">
+          <p id="letter-closing" class="letter-closing"></p>
+          <p id="letter-signature" class="letter-signature"></p>
+        </div>
+        <p id="letter-ps" class="letter-ps"></p>
+      </div>
+    </article>
+  </div>
+
+  <!-- Nhạc nền Giáng sinh (MP3 của bạn) -->
+  <audio id="bg-music" src="audio/nhac-nen.mp3" preload="auto" autoplay loop playsinline></audio>
+
+  <script src="script.js"></script>
+</body>
+</html>
